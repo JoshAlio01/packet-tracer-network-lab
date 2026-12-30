@@ -12,29 +12,12 @@ DHCP addressing per VLAN, and verification with show commands
 
 **2. Network Summary**
 
-VLAN
-Department
-Subnet
-Gateway
-Access Ports (SW1)
-20
-Guest
-192.168.10.0/25
-192.168.10.1/25
-Fa0/3
-10
-Staff
-192.168.10.128/26
-192.168.10.129/26
-Fa0/2
-30
-Internal
-192.168.10.192/26
-192.168.10.193/26
-Fa0/4
+VLAN Department Subnet            Gateway           Access Ports (SW1)
+20   Guest      192.168.10.0/25   192.168.10.1/25   Fa0/3
+10   Staff      192.168.10.128/26 192.168.10.129/26 Fa0/2
+30   Internal   192.168.10.192/26 192.168.10.193/26 Fa0/4
 
-
-3. Subnet Calculation
+**3. Subnet Calculation**
 Network: 192.168.10.0/24
 
 Guest (100 users):
@@ -56,7 +39,8 @@ So we use 64 as the closest 2 power to 40
 Log264 = 6
 Subnet mask = 32 - 6 = 26
 Network: 192.168.10.192/26 - 192.168.10.255/26
-4. Configuration Stages
+
+**4. Configuration Stages**
 Configure Switch 1 (SW1)
 Configuration
 enable
@@ -70,8 +54,7 @@ vlan 30
 end
  show vlan brief
 
-
-Verification (show vlan brief)
+**Verification (show vlan brief)**
 VLAN Name                 Status    Ports
 ---- -------------------- --------- ------------------------------
 1    default              active    Fa0/1-Fa0/24, Gig0/1, Gig0/2
@@ -82,9 +65,11 @@ VLAN Name                 Status    Ports
 1003 token-ring-default   active
 1004 fddinet-default      active
 1005 trnet-default        active
-Stage 2: VLAN Port Assignment on SW1
+
+**Stage 2: VLAN Port Assignment on SW1**
 Access ports were assigned to their departmental VLANs, one port per VLAN.
-Configuration
+
+**Configuration**
 enable
 configure terminal
 interface range fa0/2
@@ -101,21 +86,22 @@ interface range fa0/4
  exit
 
 
-Verification (show vlan brief)
+**Verification (show vlan brief)**
 VLAN Name                 Status    Ports
 ---- -------------------- --------- ------------------------------
 1    default              active		Fa0/1, Fa0/5-Fa0/24, Gig0/1, Gig0/2
 10   Staff                active		Fa0/2	     
-20   Guest		       active		Fa0/3
-30   Internal	       active		Fa0/4
+20   Guest		          active		Fa0/3
+30   Internal	          active		Fa0/4
 1002 fddi-default         active
 1003 token-ring-default   active
 1004 fddinet-default      active
 1005 trnet-default        active
-Stage 3: Trunk Links
+
+**Stage 3: Trunk Links**
 Connect SW1 to Router 1 and trunk vlan 10-30 to the router using Gig0/0 (router) to Gig0/1 (SW1)
 
-On SW1
+**On SW1**
 enable
 configure terminal
 interface gigabitEthernet 0/1
@@ -123,12 +109,14 @@ interface gigabitEthernet 0/1
  switchport trunk allowed vlan 10,20,30
 end
 show interfaces trunk
+
 Note: if nothing shows in show interface trunk go on router CLI:
-Configuration
+**Configuration**
 interface g0/0
  no shutdown
  exit
-Verification (show interfaces trunk)
+ 
+**Verification (show interfaces trunk)**
 Port    Mode  Encapsulation  Status    Native vlan
 Gig0/1  on    802.1q         trunking  1
  
@@ -141,9 +129,10 @@ Gig0/1  10,20,30
 Port    Vlans in spanning tree forwarding state and not pruned
 Gig0/1  none
 
-Stage 4: Router-on-a-Stick Inter-VLAN Routing
+**Stage 4: Router-on-a-Stick Inter-VLAN Routing**
 One physical router interface (g0/0) carries all VLANs through 802.1Q subinterfaces, each acting as the default gateway for its department. This allows one router to handle all VLANs, so a device in the Staff can reach one Internal through its own gateway.
-Configuration
+
+**Configuration**
 interface g0/0.10
  encapsulation dot1Q 10
  ip address 192.168.10.129 255.255.255.192
@@ -156,7 +145,8 @@ interface g0/0.30
  encapsulation dot1Q 30
  ip address 192.168.10.193 255.255.255.192
  exit
-Verification (show ip interface brief)
+ 
+**Verification (show ip interface brief)**
 Interface              IP-Address   	OK? Method Status                Protocol
 GigabitEthernet0/0     unassigned   	YES manual up                    up
 GigabitEthernet0/0.10  192.168.10.129  YES manual up                    up
@@ -165,10 +155,9 @@ GigabitEthernet0/0.30  192.168.10.193  YES manual up                    up
 GigabitEthernet0/1     unassigned   	YES unset  administratively down down
 GigabitEthernet0/2     unassigned   	YES unset  administratively down down
 
-
-
-Stage 5: DHCP Setting
+**Stage 5: DHCP Setting**
 We need to set dhcp for both guest and staff vlan, as Internal consist of servers with static ip address so no need for dhcp
+
 ip dhcp excluded-address 192.168.10.129
 ip dhcp excluded-address 192.168.10.1
 ip dhcp pool STAFF
@@ -183,9 +172,10 @@ ip dhcp pool GUEST
  end
 write memory
 
-Stage 6: Guest Wi-Fi / Visitor Wing Switch Uplink 
+**Stage 6: Guest Wi-Fi / Visitor Wing Switch Uplink **
 A switch serving each department was connected through a trunk uplink on Fa0/1 carrying VLAN 20, with ports Fa0/2 to Fa0/15 assigned to VLAN 20.
-Configuration
+
+**Configuration**
 enable
 configure terminal
 vlan 20
@@ -202,7 +192,8 @@ interface range fa0/2-15
  no shutdown
 end
 show vlan brief
-Verification (show vlan brief)
+
+**Verification (show vlan brief)**
 VLAN Name                 Status    Ports
 ---- -------------------- --------- ------------------------------
 1    default              active    Fa0/16-Fa0/24, Gig0/1, Gig0/2
@@ -212,7 +203,7 @@ VLAN Name                 Status    Ports
 1004 fddinet-default      active
 1005 trnet-default        active
 
-Stage 7: Access Control List
+**Stage 7: Access Control List**
 To maintain security boundaries and segregate external users, an extended access control list named BLOCK_GUESTS was implemented inbound on subinterface g0/0.20. This configuration restricts hosts within the Guest subnetwork (192.168.10.0/25) from initiating communication with the Staff subnetwork (192.168.10.128/26) or the Internal domain (192.168.10.192/26), while allowing all standard traffic flow.
 
 configure terminal
@@ -227,24 +218,21 @@ interface gig0/0.20
 end
 write memory
 
-Verification & Testing 
-
+**Verification & Testing **
 DHCP Test for Vlan 10 & 20
-
+![Guest DHCP Test](assets/dhcp-Guest.png)
 Shows the dhcp config of a laptop in Guest section
-
-
+![Staff DHCP Test](assets/DHCP-Staff.png)
 Shows the dhcp config of a laptop in Staff section
 
 Connectivity test between Staff and Internal
-
+![Staff to Internal Ping](assets/S-Ping.png)
 Shows a successful ping from pc in Staff to Server in Internal
 
-
 ACL Test
-
+![ACL Block Test](assets/BLOCK-GUESTS.png)
 Shows a failed ping from laptop in Guest to Server in Internal due to ACL BLOCK_GUESTS 
 
 
 TOPOLOGY
-
+![Network Topology](assets/Topology.png)
