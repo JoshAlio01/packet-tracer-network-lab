@@ -256,3 +256,7 @@ Shows a failed ping from laptop in Guest to Server in Internal due to ACL BLOCK_
 
 TOPOLOGY
 ![Network Topology](assets/Topology.png)
+
+
+## Lab File
+- Packet Tracer topology: [Download `.pkt` file](assets/hotel.pkt)
